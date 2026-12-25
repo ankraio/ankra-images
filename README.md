@@ -29,7 +29,7 @@ tag** in the scale set values — `latest` on a CI runner means the runner versi
 can change under a running scale set with no change to any tracked file.
 
 ```
-ghcr.io/ankraio/actions-runner:2.337.0-<sha>
+ghcr.io/ankraio/actions-runner:2.339.1-<sha>
 ```
 
 The workflow prints the exact tag to pin in its job summary.

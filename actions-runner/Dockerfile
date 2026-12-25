@@ -23,8 +23,12 @@
 # The base tag is pinned rather than floating on :latest. The arc-runner-set
 # values.yaml pinned :latest, which means the runner version could change under
 # a running scale set with no change to any tracked file.
+#
+# The pin has an end date. GitHub stops accepting old runner versions: the
+# runner exits with code 7, and ARC then removes the whole scale set until its
+# image changes. Move the pin with each runner release (ankra-6hqdcq).
 
-ARG RUNNER_VERSION=2.337.0
+ARG RUNNER_VERSION=2.339.1
 FROM ghcr.io/actions/actions-runner:${RUNNER_VERSION}
 
 # Pinned so a rebuild of the same tag produces the same plugin.
