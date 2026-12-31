@@ -55,8 +55,17 @@ ARG TARGETARCH
 
 USER root
 
+# The day this image takes its packages from. A RUN below an ARG is built again
+# when the ARG changes, and only then: without it the weekly rebuild found
+# every layer in the cache and published the last commit's image again, with
+# none of the security updates it is for (ankra-rctc5p.62.1).
+ARG PACKAGES_AS_OF=unset
+
 # One layer: apt metadata is dropped in the same step so it never reaches the
-# image. build-essential brings cc/gcc/g++/make; python3.12-venv is the Ubuntu
+# image. The upgrade is for the packages the base brings: install only touches
+# the ones named. confold keeps the base's own /etc/sudoers when an update
+# brings another one; without it dpkg asks, and nobody is there to answer.
+# build-essential brings cc/gcc/g++/make; python3.12-venv is the Ubuntu
 # 24.04 package that restores ensurepip.
 # Acquire::ForceIPv4 and the retry/timeout settings are not tuning, they are
 # what makes this layer finish at all.
@@ -76,6 +85,7 @@ USER root
 RUN printf 'Acquire::ForceIPv4 "true";\nAcquire::Retries "3";\nAcquire::http::Timeout "30";\n' \
         > /etc/apt/apt.conf.d/99-ankra-network \
     && apt-get update \
+    && apt-get upgrade -y --no-install-recommends -o Dpkg::Options::=--force-confold \
     && apt-get install -y --no-install-recommends \
         build-essential \
         pkg-config \

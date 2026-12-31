@@ -47,7 +47,11 @@ jobs:
           PG_TAG=$(grep -m1 '^ARG PG_TAG=' pg-backup-tools/Dockerfile | cut -d= -f2)
           PG_VERSION=${PG_TAG%%-*}
           IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER}/pg-backup-tools
-          SHORT=${GITHUB_SHA::7}
+          # The day is part of the tag because it is part of the contents: the
+          # weekly rebuild has the last commit's sha and newer packages.
+          PACKAGES_AS_OF=$(date -u +%Y%m%d)
+          SHORT=${GITHUB_SHA::7}-${PACKAGES_AS_OF}
+          echo "packages_as_of=${PACKAGES_AS_OF}" >> "$GITHUB_OUTPUT"
           # The immutable tag (plus its digest) is what the manifests pin.
           echo "image=${IMAGE}" >> "$GITHUB_OUTPUT"
           echo "immutable=${IMAGE}:${PG_VERSION}-${SHORT}" >> "$GITHUB_OUTPUT"
@@ -71,8 +75,12 @@ jobs:
           platforms: linux/amd64
           load: true
           tags: pg-backup-tools:smoke
+          build-args: PACKAGES_AS_OF=${{ steps.tags.outputs.packages_as_of }}
+          # Reads the cache and writes none. This build is amd64 only, and a
+          # cache written here replaced the one of both platforms just before
+          # the push build read it, so the arm64 layers were built again in
+          # every run and a second run on one day changed that day's tag.
           cache-from: type=gha,scope=pg-backup-tools
-          cache-to: type=gha,mode=max,scope=pg-backup-tools
           provenance: false
           sbom: false
 
@@ -98,6 +106,9 @@ jobs:
           # Pull requests build but do not publish.
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.tags.outputs.tags }}
+          # The same day as the smoke test's build, so the layers that were
+          # tested are the ones published.
+          build-args: PACKAGES_AS_OF=${{ steps.tags.outputs.packages_as_of }}
           cache-from: type=gha,scope=pg-backup-tools
           cache-to: type=gha,mode=max,scope=pg-backup-tools
           # Plain containerd pulls this by digest. Buildx's attestation

@@ -41,7 +41,11 @@ jobs:
           set -euo pipefail
           RUNNER_VERSION=$(grep -m1 '^ARG RUNNER_VERSION=' actions-runner/Dockerfile | cut -d= -f2)
           IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER}/actions-runner
-          SHORT=${GITHUB_SHA::7}
+          # The day is part of the tag because it is part of the contents: the
+          # weekly rebuild has the last commit's sha and newer packages.
+          PACKAGES_AS_OF=$(date -u +%Y%m%d)
+          SHORT=${GITHUB_SHA::7}-${PACKAGES_AS_OF}
+          echo "packages_as_of=${PACKAGES_AS_OF}" >> "$GITHUB_OUTPUT"
           # The immutable tag is the one arc-runner-set values.yaml pins.
           echo "immutable=${IMAGE}:${RUNNER_VERSION}-${SHORT}" >> "$GITHUB_OUTPUT"
           TAGS="${IMAGE}:${RUNNER_VERSION}-${SHORT}"
@@ -71,6 +75,7 @@ jobs:
           # layer) before it can reach a tag.
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.tags.outputs.tags }}
+          build-args: PACKAGES_AS_OF=${{ steps.tags.outputs.packages_as_of }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
           # The scale set pulls this image by tag from a plain containerd; the

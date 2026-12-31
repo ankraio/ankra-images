@@ -40,6 +40,12 @@ FROM postgres:${PG_TAG}@${PG_DIGEST}
 # pulled in by curl) and libxslt CVE-2026-125350 (1.1.43-r3, from the base)
 # after Alpine had shipped both fixes (ankra-eupti8.7). PostgreSQL itself is
 # built into the base, not an Alpine package, so this never moves its version.
+#
+# PACKAGES_AS_OF is the day the packages are from. It is what makes the weekly
+# rebuild run this step: with the same Dockerfile and no such value the step
+# came from the build cache, and the "new" image was the old one
+# (ankra-rctc5p.62.1).
+ARG PACKAGES_AS_OF=unset
 RUN apk upgrade --no-cache \
  && apk add --no-cache age rclone curl \
  && age --version \
