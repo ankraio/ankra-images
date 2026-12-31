@@ -23,13 +23,15 @@ here would create a second, silently diverging source of version truth.
 
 ### Tags
 
-Every build publishes an immutable `<runner-version>-<short-sha>` tag; pushes to
-`master` additionally move `<runner-version>` and `latest`. **Pin the immutable
-tag** in the scale set values — `latest` on a CI runner means the runner version
-can change under a running scale set with no change to any tracked file.
+Every build from `master` publishes an immutable
+`<runner-version>-<short-sha>-<yyyymmdd>` tag and moves `<runner-version>` and
+`latest`. The day is in the tag because the weekly rebuild has the same commit
+and newer packages. **Pin the immutable tag** in the scale set values — `latest`
+on a CI runner means the runner version can change under a running scale set
+with no change to any tracked file.
 
 ```
-ghcr.io/ankraio/actions-runner:2.339.1-<sha>
+ghcr.io/ankraio/actions-runner:2.339.1-<sha>-<yyyymmdd>
 ```
 
 The workflow prints the exact tag to pin in its job summary.
@@ -42,9 +44,11 @@ platform nothing currently schedules on.
 
 ### Rebuilds
 
-A weekly scheduled rebuild picks up base-image and apt security updates. It
-publishes a new immutable tag and does not disturb anything already deployed —
-the scale set only moves when its values file is repinned.
+A weekly scheduled rebuild picks up apt security updates. The packages are
+installed again on a new day (`PACKAGES_AS_OF`), and come from the build cache
+within one. The base image is a fixed version, so a newer base is a commit here.
+A rebuild publishes a new immutable tag and does not disturb anything already
+deployed — the scale set only moves when its values file is repinned.
 
 ## `pg-backup-tools`
 
@@ -75,12 +79,13 @@ pg-backup-tools-smoke-test`.
 
 ### Tags
 
-Each build publishes an immutable `<postgres-version>-<short-sha>` tag, such as
-`16.15-abc1234`. Pushes to `master` also move `16` and `latest`. The manifests
+Each build from `master` publishes an immutable
+`<postgres-version>-<short-sha>-<yyyymmdd>` tag, such as
+`16.15-abc1234-20261231`, and moves `16` and `latest`. The manifests
 pin **the immutable tag plus its digest**:
 
 ```
-ghcr.io/ankraio/pg-backup-tools:16.15-<sha>@sha256:<digest>
+ghcr.io/ankraio/pg-backup-tools:16.15-<sha>-<yyyymmdd>@sha256:<digest>
 ```
 
 The workflow's job summary prints that exact string. The image is

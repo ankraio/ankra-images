@@ -76,8 +76,11 @@ jobs:
           load: true
           tags: pg-backup-tools:smoke
           build-args: PACKAGES_AS_OF=${{ steps.tags.outputs.packages_as_of }}
+          # Reads the cache and writes none. This build is amd64 only, and a
+          # cache written here replaced the one of both platforms just before
+          # the push build read it, so the arm64 layers were built again in
+          # every run and a second run on one day changed that day's tag.
           cache-from: type=gha,scope=pg-backup-tools
-          cache-to: type=gha,mode=max,scope=pg-backup-tools
           provenance: false
           sbom: false
 
